@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Lech-Zürs ski forecast</title>
+<meta name="claude:search" content="Seven-day ski weather app for Lech-Zürs am Arlberg, Austria. Pick a day and time to see temperature, humidity, wind, visibility and freezing level in Lech and at the top lifts, overnight snow and density, precipitation interquartile ranges from ensemble members, station readings, road status, and UV exposure. Shows a drawing of the ridge with the freezing level marked. Also called a snow forecast or ski report.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans+Condensed:wght@600;700&family=Fira+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a0f13);--ink:light-dark(#2a1218,#f7ecee);--dim:light-dark(#6b5057,#c9b1b7);--line:light-dark(#e4d5d8,#47303a);--deep:light-dark(#7d1a30,#4a1020);--on:#fff;--fill:light-dark(#c05a6d,#d97f90);--soft:light-dark(#f8e6e8,#331a22);--hot:light-dark(#0b6796,#5cc0ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Fira Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Fira Sans Condensed","Fira Sans",sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:30px}p{margin:0;max-width:66ch}
+.band{padding:36px max(4vw,16px)}.in{max-width:1120px;margin:auto}
+button{font:600 16px "Fira Sans",system-ui,sans-serif;color:inherit;background:none;border:1px solid currentColor;border-radius:6px;min-height:44px;padding:0 14px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.seg{display:flex}.seg[hidden]{display:none}#alerts div:last-child{margin-bottom:18px}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
+a{color:inherit}.dim{color:var(--dim)}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body[data-u=si] .us,body[data-u=us] .si{display:none}
+</style></head><body>
+
+<style>
+#top{background:var(--deep);color:var(--on);padding-block:14px 26px}
+#head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+#head b{font:700 20px "Fira Sans Condensed","Fira Sans",sans-serif}#status{font-size:14px;flex:1 1 200px}
+#top .seg [aria-pressed=true]{background:#fff;color:#7d1a30}
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:14px 0 8px}
+#days button{border:0;background:#ffffff1c;padding:8px 0;line-height:1.25;display:grid;justify-items:center;gap:2px;font-size:15px}
+#days span{font-weight:400;font-size:13px}#days [aria-selected=true]{background:#fff;color:#7d1a30}
+#days .x{display:grid;justify-items:center;width:100%;margin-top:6px;padding-top:7px;border-top:1px solid;border-color:color-mix(in srgb,currentColor 35%,transparent);font-variant-numeric:tabular-nums}
+#days .x b{font-size:17px;font-weight:600}#days .x span{font-size:15px}#days .x svg{margin-top:9px}
+#days .x .u{font-size:12px;letter-spacing:-.01em;white-space:nowrap}@media(max-width:350px){#days .x .u{font-size:10.5px}#days .x b{font-size:15px}}
+#dk{font-size:14px;margin-bottom:16px;max-width:none}#dk svg{vertical-align:-5px}#dk span{white-space:nowrap}@media(max-width:350px){#days button>span:not(.x){font-size:12px}}
+#alerts div{background:#fff;color:#2a1218;border-radius:6px;padding:10px 14px;margin-bottom:10px;font-size:15px}
+#hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px 36px;align-items:center}
+#hero h1{font-size:clamp(32px,4.4vw,46px);margin-bottom:12px}#why{margin:0;padding-left:20px}#why li{margin:4px 0}
+#mt{width:100%;display:block;border-radius:8px}#mt text{font:600 14px "Fira Sans",sans-serif}
+#times{margin-top:10px}#times button{flex:1}
+@media(max-width:700px){#hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="band" id="top"><div class="in">
+<div id="head"><b>Lech-Zürs am Arlberg</b><span id="status" role="status"></span><div class="seg" id="units" role="group" aria-label="Units"><button id="u-si" data-u="si">Metric</button><button id="u-us" data-u="us">Imperial</button></div></div>
+<div id="days" role="tablist" aria-label="Day"></div>
+<p id="dk"></p>
+<div id="alerts"></div>
+<div id="hero"><div><h1 id="verdict"></h1><ul id="why"></ul></div>
+<div><svg id="mt" viewBox="0 0 400 270" role="img"></svg><p style="font-size:14px;margin-top:6px">White slopes are below freezing. Green slopes are above it, even where snow lies.</p><div class="seg" id="times" aria-label="Time of day"></div></div></div>
+</div></header>
+
+<style>
+#snow{background:var(--soft);padding-block:26px}#sg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 36px}#sg b{display:block;font:700 34px/1.1 "Fira Sans Condensed","Fira Sans",sans-serif;margin:2px 0 6px}#sg p{font-size:15px}
+#fl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px;margin-top:18px}#fl:empty{display:none}#fl div{background:var(--bg);border-radius:6px;padding:12px 14px;font-size:15px}#fl b{display:block;font-size:17px;margin-bottom:2px}
+@media(max-width:700px){#sg{grid-template-columns:minmax(0,1fr);gap:0}#sg>div{padding:12px 0;border-top:1px solid var(--line)}#sg>div:first-child{border:0;padding-top:0}#sg b{font-size:30px}}
+</style>
+<section class="band" id="snow" aria-label="Snow by morning"><div class="in"><div id="sg"></div><div id="fl"></div></div></section>
+
+<style>
+#now{padding-block:28px}#now h2{margin-bottom:14px}
+#bt{width:100%;border-collapse:collapse}#bt th{font-weight:500;text-align:left;padding:10px 0;color:var(--dim)}#bt thead th{color:var(--ink);font-weight:600}#bt th{padding-right:12px!important}@media(max-width:480px){#bt td{font-size:21px!important}}#bt td{font:600 26px/1.1 "Fira Sans Condensed","Fira Sans",sans-serif;padding:10px 8px 10px 0}#bt tr+tr,#bt tbody tr{border-top:1px solid var(--line)}
+#cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:8px 48px}
+#air{margin:0}#air div{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:10px 0}#air div:first-child{border:0}#air dt{color:var(--dim)}#air dd{margin:0;font-weight:600;text-align:right}
+</style>
+<section class="band" id="now"><div class="in"><h2 id="nowh"></h2>
+<div id="cols"><table id="bt"><thead><tr><th></th><th id="hb"></th><th id="ht"></th></tr></thead><tbody></tbody></table><dl id="air"></dl></div></div></section>
+
+<style>
+#mtn{padding-top:0}#av{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}#mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:8px 48px;margin-top:12px}
+#lt{align-self:start;width:100%;border-collapse:collapse}#lt th,#lt td{text-align:left;padding:10px 8px 10px 0;border-top:1px solid var(--line)}#lt thead th{border:0;font-weight:500;color:var(--dim)}#lt th[scope=row]{font-weight:600}
+#lt{table-layout:fixed}#lt thead th:nth-child(1){width:28%}#lt thead th:nth-child(2){width:26%}#lt thead th:nth-child(3){width:18%}#lt thead th:nth-child(4){width:28%}
+#lt th,#lt td{white-space:nowrap;padding-right:6px}#lt th:last-child,#lt td:last-child{padding-right:0}@media(max-width:480px){#lt{font-size:15px}}@media(max-width:360px){#lt,#bt tbody th{font-size:14px}}
+#bt{table-layout:fixed}#bt thead th:nth-child(1){width:30%}#bt thead th:nth-child(2),#bt thead th:nth-child(3){width:35%}
+#day table{table-layout:fixed;width:max(100%,960px)!important}#day thead th:first-child{width:72px}
+#fx dd{flex:0 0 auto;max-width:62%}#fx{margin:0}#fx div{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding:10px 0}#fx div:first-child{border:0}#fx dt{color:var(--dim)}#fx dd{margin:0;font-weight:600;text-align:right}
+</style>
+<section class="band" id="mtn"><div class="in"><h2>On the mountain now</h2><p id="mw" class="dim"></p><div id="mg"><table id="lt"><thead><tr><th>Station</th><th>Height</th><th>Temp</th><th id="lw"></th></tr></thead><tbody></tbody></table><dl id="fx"></dl></div><p id="av"></p></div></section>
+
+<style>
+#qpf{background:var(--soft)}#qctl{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}#qpf .seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.q{display:grid;grid-template-columns:64px minmax(0,1fr) 112px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.q.on{font-weight:600}
+.q>div{position:relative;height:28px}.q i{position:absolute;display:block}
+.w{top:13px;height:2px;background:var(--dim)}.b{top:4px;height:20px;background:var(--fill);border-radius:3px}.m{top:1px;height:26px;width:3px;margin-left:-1px;background:var(--ink)}.n{top:9px;width:10px;height:10px;margin-left:-5px;background:var(--hot);transform:rotate(45deg);outline:2px solid var(--soft)}
+.q span:last-child{text-align:right;font-variant-numeric:tabular-nums}#qkey{margin-top:14px;font-size:15px}
+@media(max-width:480px){.q{grid-template-columns:50px minmax(0,1fr) 102px;gap:8px;font-size:15px}}.q span{white-space:nowrap}
+</style>
+<section class="band" id="qpf"><div class="in"><h2 id="qh"></h2>
+<div id="qctl"><div class="seg" id="kind"><button id="k-l" data-k="l">Liquid</button><button id="k-s" data-k="s">Snow estimate</button></div><div class="seg" id="ens"><button id="e-all" data-e="all">All 82</button><button id="e-gefs" data-e="gefs">GEFS</button><button id="e-ec" data-e="ec">ECMWF</button></div></div>
+<div id="qrows"></div><p id="qkey" class="dim"></p></div></section>
+
+<style>
+#uvg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 48px;margin-top:16px;align-items:end}
+#uvb{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}#uvb div{text-align:center;font-size:13px}#uvb u{display:block;position:relative;height:150px;border-bottom:1px solid var(--ink);text-decoration:none}
+#uvb i{position:absolute;left:0;right:0;bottom:0}#uvb .c{border:1.5px dashed var(--dim);border-bottom:0}#uvb .v{background:var(--fill)}
+#uvt p+p{margin-top:10px}@media(max-width:700px){#uvg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="uv"><div class="in"><h2 id="uvh"></h2><div id="uvg"><div id="uvb"></div><div id="uvt"></div></div></div></section>
+
+<style>
+#day table{border-collapse:collapse;width:100%;margin-top:14px;font-variant-numeric:tabular-nums}#day th,#day td{padding:9px 12px 9px 0;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}#day thead th{border:0;font-weight:500;color:var(--dim)}#day .name{text-align:left;font-weight:600}#day .ski{background:var(--soft)}
+@media(max-width:600px){#day table{font-size:14px}#day .name{position:sticky;left:0;background:var(--bg)}}
+</style>
+<section class="band" id="day" style="padding-top:0"><div class="in"><h2 id="dh"></h2><div class="scroll" tabindex="0"><table><thead></thead><tbody></tbody></table></div></div></section>
+
+<style>
+#foot{background:var(--deep);color:#fff}#foot h2{margin-bottom:12px}#foot .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:32px 56px}#foot li{margin:8px 0}#foot ul{padding-left:20px;margin:0}#foot a{display:inline-block;padding:6px 0;font-weight:600}
+</style>
+<footer class="band" id="foot"><div class="in g">
+<div><h2>Check before you go</h2><ul style="list-style:none;padding:0">
+<li><a href="https://www.lechzuers.com/en/snow-report">Lech Zürs: lifts, slopes and snow report</a></li>
+<li><a href="https://www.lechzuers.com/en/live-infos/road-report">Road report, including the Flexen Pass</a></li>
+<li><a href="https://www.lawinen.at">Austrian avalanche warning services</a></li>
+<li><a href="https://warnungen.zamg.at">GeoSphere Austria weather warnings</a></li></ul>
+<p>Lift and road reports can lag. This page does not rate avalanche hazard. Read the official bulletin before leaving open, marked runs.</p></div>
+<div><h2>How the rating works</h2><ul>
+<li>Uses 09:00, 12:00 and 15:00 only.</li>
+<li>Major problem: <span class="si">ridge wind 64 km/h or more, visibility under 400 m, 30 mm or more</span><span class="us">ridge wind 40 mph or more, visibility under ¼ mile, 1.2 in or more</span> of liquid in the day, or rain in Lech.</li>
+<li>Minor problem: <span class="si">ridge wind 40 to 64 km/h, or visibility 400 m to 1.6 km.</span><span class="us">ridge wind 25 to 40 mph, or visibility ¼ to 1 mile.</span></li>
+<li>Rough is two or more major problems. Mixed is one major or two minor. Otherwise Good.</li>
+<li>These cutoffs are starting guesses, not the lift company's rules.</li>
+<li>Surface: <span class="si">8 cm</span><span class="us">3 in</span> or more overnight at the top counts as fresh snow. Under 8% density is light, over 12% is heavy. Firm or icy means Lech thawed the day before, then fell to about <span class="si">-2°C</span><span class="us">28°F</span>.</li>
+<li>Flags: Flexen Pass at <span class="si">30 cm</span><span class="us">12 in</span> at the top in a day or <span class="si">45 cm</span><span class="us">18 in</span> in two, or danger level 4. Late lifts at <span class="si">25 cm</span><span class="us">10 in</span> overnight, or <span class="si">15 cm</span><span class="us">6 in</span> with <span class="si">40 km/h</span><span class="us">25 mph</span> ridge wind. Tree wells at <span class="si">45 cm</span><span class="us">18 in</span> in two days. These are also starting guesses.</li></ul></div>
+<div><h2>Know the limits</h2><ul>
+<li>Ensemble grids are about <span class="si">25 km</span><span class="us">16 miles</span>, so they smooth out the Arlberg. The quartiles are raw and uncalibrated.</li>
+<li>Snow depth is estimated here. ICON liquid is split into rain and snow by wet-bulb temperature, then multiplied by a Kuchera ratio using temperature at that height.</li>
+<li>Ridge wind is the vector mean of ICON free-air wind at 800 and 700 hPa, near <span class="si">2,450 m</span><span class="us">8,000 ft</span>. Lift-level gusts can differ.</li>
+<li>Visibility and UV come from GFS, which is coarser than ICON here.</li></ul></div>
+<p>Forecast data: Open-Meteo (CC BY 4.0) from DWD ICON, NOAA GFS and GEFS, and ECMWF. Stations and warnings: GeoSphere Austria (CC BY 4.0). Lifts, snow depth and roads: Lech Zürs Tourismus. Avalanche danger: Landeswarnzentrale Vorarlberg. This page is not affiliated with any of them.</p>
+</div></footer>
+
+<script type="application/json" id="snap">
+{"pulled":"2026-12-28T01:13:00+01:00","days":["2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03"],"t":[30.0,30.7,31.6,33.1,37.0,36.3,35.6,35.8,34.7,34.2,34.2,33.4,35.1,35.2,32.7,29.7,28.2,27.1,29.7,31.5,36.1,38.5,38.8,39.2,39.4,39.9,40.5,36.9,33.6,31.1,29.8,28.2,25.9,24.3,23.4,22.8,24.4,26.2,27.0,20.8,20.3,22.3,24.4,27.0,32.9,36.3,36.3,35.6,34.5,32.9,31.3,30.6,33.8,32.5,25.9,23.0],"rh":[79.0,79.0,81.0,92.0,83.0,89.0,93.0,86.0,87.0,86.0,83.0,87.0,83.0,83.0,88.0,88.0,77.0,69.0,53.0,47.0,38.0,45.0,49.0,58.0,62.0,62.0,62.0,79.0,94.0,96.0,95.0,86.0,81.0,81.0,79.0,83.0,79.0,59.0,50.0,76.0,63.0,56.0,71.0,85.0,70.0,65.0,77.0,84.0,79.0,85.0,83.0,77.0,76.0,93.0,85.0,80.0],"w":[5.2,4.0,4.8,3.4,4.7,5.0,5.3,4.9,3.4,2.3,3.2,5.4,4.7,5.0,5.0,4.6,5.3,5.6,5.9,6.6,5.6,4.0,5.9,6.6,5.2,5.1,5.5,2.3,6.5,4.8,3.2,6.6,6.9,6.2,4.9,5.6,6.1,6.2,7.5,4.0,6.0,6.4,7.9,8.7,8.3,8.9,9.0,7.6,6.5,8.9,7.0,5.1,3.2,5.2,4.9,4.7],"g":[9.4,8.9,9.6,11.0,9.6,9.2,10.1,10.3,9.5,5.1,5.8,8.9,10.1,9.5,10.4,10.4,11.0,10.7,11.2,11.4,11.2,10.1,11.9,13.6,13.6,11.4,11.4,11.4,13.0,13.0,13.2,25.7,25.7,13.9,13.4,15.4,19.9,19.2,27.1,30.0,19.5,23.5,31.1,36.9,36.9,36.2,36.2,35.3,32.0,40.9,40.9,30.6,20.4,16.8,36.0,36.0],"wd":[170.0,180.0,169.0,122.0,251.0,262.0,258.0,256.0,262.0,202.0,219.0,178.0,161.0,193.0,201.0,205.0,208.0,203.0,191.0,188.0,185.0,186.0,187.0,192.0,190.0,182.0,194.0,299.0,338.0,332.0,295.0,280.0,270.0,249.0,223.0,236.0,222.0,187.0,176.0,180.0,167.0,168.0,170.0,176.0,177.0,190.0,186.0,177.0,232.0,254.0,243.0,221.0,236.0,310.0,265.0,245.0],"rw":[13.3,18.1,22.3,24.2,25.0,23.4,21.8,19.5,14.8,14.5,14.4,12.5,15.2,17.4,18.0,16.1,16.1,16.0,17.1,18.3,14.7,11.5,16.1,25.5,22.6,22.5,22.7,15.7,6.3,15.1,19.0,22.1,22.2,20.7,19.6,20.2,21.8,21.7,26.8,16.2,14.9,17.3,20.6,28.7,28.8,33.4,31.6,37.7,35.7,36.3,34.5,25.6,15.7,7.6,20.5,22.1],"rd":[293,304,304,299,291,298,292,290,278,296,295,282,271,265,260,260,256,252,249,248,239,221,221,213,209,205,207,207,282,286,274,273,270,266,270,265,248,237,222,250,239,237,244,247,236,237,249,250,251,257,249,253,240,238,271,278],"fz":[4790,4888,4987,5741,5938,5840,5741,5791,5512,5545,5577,5413,5479,5618,5413,4913,4823,4659,8268,8497,8760,8333,7940,7513,7579,7480,7480,6299,5512,5184,5020,4790,4528,4298,4199,4134,4208,4298,4265,3379,3346,3543,3806,4199,5676,6299,6430,6463,5906,5217,4790,4954,5348,4888,4035,3675],"cc":[94.0,100.0,100.0,100.0,96.0,100.0,96.0,100.0,100.0,100.0,100.0,95.0,94.0,17.0,28.0,27.0,3.0,27.0,5.0,11.0,89.0,100.0,87.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,99.0,100.0,100.0,91.0,52.0,34.0,80.0,45.0,72.0,96.0,99.0,100.0,100.0,100.0,100.0,100.0,83.0,85.0,71.0,84.0,96.0,99.0,100.0,100.0],"vis":[79199,79199,48491,656,722,197,262,525,1181,656,7940,71982,79199,79199,79199,79199,79199,79199,79199,79199,79199,79199,79199,79199,79199,79199,656,328,591,328,5512,47966,79199,8268,6234,48688,48228,34055,69291,79199,65092,20932,1903,21457,63255,43766,9318,3018,1640,525,328,197,262,394,394,4003],"p":[0.0,0.0,0.0197,0.0236,0.0,0.0,0.0,0.0,0.002,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.1181,0.3189,0.3189,0.2205,0.0866,0.0197,0.0197,0.063,0.0354,0.0039,0.0,0.0,0.0,0.0,0.0,0.0315,0.0236,0.0118,0.0512,0.1339,0.0551,0.0394,0.0354,0.0079,0.0,0.0079,0.1535,0.0748],"tt":[18.1,19.2,19.8,22.8,24.1,24.3,24.1,23.4,22.5,21.9,21.9,21.6,22.1,23.0,21.4,19.6,19.8,19.6,20.7,21.6,24.6,27.3,27.7,27.9,28.8,28.8,29.1,28.8,24.8,21.0,19.4,17.1,14.4,12.6,11.7,11.3,11.8,13.8,15.6,10.0,9.5,10.6,10.9,12.9,18.1,21.9,22.1,22.1,22.6,21.0,19.4,19.9,21.0,21.6,16.3,12.4],"th":[92.0,90.0,92.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,95.0,98.0,97.0,92.0,94.0,89.0,72.0,60.0,48.0,43.0,36.0,45.0,51.0,60.0,64.0,65.0,65.0,67.0,88.0,96.0,95.0,88.0,85.0,81.0,82.0,86.0,81.0,58.0,44.0,68.0,56.0,48.0,69.0,85.0,67.0,65.0,81.0,88.0,82.0,88.0,90.0,74.0,65.0,70.0,84.0,77.0],"uv":[[0.0,0.05,0.25,0.25,0.3,0.4,0.35,0.15,0.05,0.0],[0.0,0.1,0.7,1.3,1.75,1.85,1.75,1.2,0.55,0.05],[0.0,0.1,0.7,1.35,1.6,1.35,1.4,0.95,0.4,0.05],[0.0,0.05,0.25,0.5,0.8,0.85,0.65,0.4,0.15,0.05],[0.0,0.05,0.4,1.1,1.5,1.6,1.65,1.1,0.5,0.05],[0.0,0.1,0.45,0.75,0.9,0.95,0.85,0.65,0.3,0.05],[0.0,0.05,0.35,0.75,1.05,1.2,1.15,0.9,0.45,0.05]],"uvc":[[0.0,0.15,0.7,1.3,1.7,1.85,1.65,1.1,0.5,0.05],[0.0,0.15,0.7,1.35,1.85,2.0,1.75,1.2,0.55,0.05],[0.0,0.15,0.7,1.35,1.85,1.95,1.75,1.2,0.55,0.05],[0.0,0.1,0.65,1.25,1.7,1.8,1.6,1.1,0.5,0.05],[0.0,0.1,0.6,1.2,1.65,1.8,1.65,1.1,0.5,0.05],[0.0,0.1,0.7,1.25,1.6,1.7,1.5,1.1,0.55,0.05],[0.0,0.1,0.65,1.25,1.55,1.65,1.5,1.1,0.55,0.05]],"nl":[0.0472,0.0,0.0,1.0512,0.1535,0.3071,0.3228],"ns":[0.773,0.0,0.0,16.965,3.235,5.045,5.692],"nb":[0.372,0.0,0.0,9.56,2.24,1.628,3.557],"sr":[16.37,15.77,14.45,16.14,21.07,16.43,17.63],"on":{"l":[0.0433,0.0039,0.0,0.0,0.5984,0.0315,0.3189],"n":[0.714,0.059,0.0,0.0,10.825,0.661,5.002],"b":[0.356,0.016,0.0,0.0,6.943,0.418,1.468],"r":[16.49,15.23,16.46,11.82,18.09,20.98,15.68]},"gefs":[[0.126,0.0197,0.0,0.7953,0.1181,0.0827,0.4882],[0.2638,0.0394,0.0,0.3228,0.0,0.4843,0.0157],[0.3425,0.0315,0.0,0.5787,0.1102,0.0039,0.4921],[0.2047,0.0276,0.0,0.4528,0.0551,0.252,0.4843],[0.0787,0.0197,0.0,0.8898,0.0787,0.3583,0.2362],[0.4921,0.0591,0.0,0.6142,0.3543,0.4449,0.8031],[0.2047,0.0157,0.0,0.6693,0.5039,0.0669,0.4173],[0.1614,0.0157,0.0,0.9016,0.3228,0.5394,0.0],[0.2165,0.0118,0.0,0.626,0.2087,0.0118,0.4803],[0.189,0.0236,0.0,0.7913,0.689,0.5433,2.6929],[0.1575,0.0157,0.0,0.9331,0.4685,1.2638,0.5551],[0.0787,0.0157,0.0,0.6299,0.3425,0.0276,0.0433],[0.3465,0.0512,0.0,0.3504,0.189,0.0276,1.8228],[0.0748,0.0512,0.0,0.7598,0.0827,0.1457,1.2008],[0.0787,0.0276,0.0,0.6496,0.3346,0.0079,0.0039],[0.0945,0.0157,0.0,0.8189,0.1378,0.3465,1.2008],[0.1614,0.0315,0.0,0.8976,0.1575,0.0039,0.0315],[0.1378,0.0157,0.0,0.5472,0.1457,1.5433,2.8583],[0.1732,0.0236,0.0,0.563,0.1654,0.4409,0.8898],[0.2717,0.0354,0.0,0.2559,0.5709,0.2362,0.1142],[0.2953,0.0157,0.0,0.7047,0.1142,0.0,0.5827],[0.2205,0.0197,0.0,0.5551,0.2756,0.4528,0.5787],[0.185,0.0512,0.0,0.8189,0.3622,0.1142,0.7126],[0.0787,0.0354,0.0,0.5984,0.311,0.2795,0.2953],[0.0669,0.0079,0.0,0.5669,0.3307,0.3268,0.5],[0.1102,0.0276,0.0,1.0984,0.4291,0.0039,0.6772],[0.2165,0.0394,0.0,0.7913,0.2165,0.0,0.3346],[0.1024,0.0157,0.0039,0.6181,0.5866,1.2362,1.3071],[0.1772,0.0157,0.0,0.7362,0.4528,0.1063,0.7126],[0.0906,0.0236,0.0,0.2559,0.2913,0.0354,1.1299],[0.189,0.0236,0.0,0.563,0.1614,0.0,0.378]],"ec":[[0.2402,0.1024,0.0,0.3307,0.0157,0.5354,0.1575],[0.2402,0.2087,0.0,0.2087,0.1693,0.1417,0.1417],[0.374,0.1142,0.0,0.4291,0.0236,0.5984,0.7323],[0.1654,0.1181,0.0,0.4134,0.0787,0.0157,0.8898],[0.2402,0.0669,0.0,0.4094,0.0197,0.1181,0.1575],[0.248,0.0906,0.0,0.3898,0.0472,0.1378,0.3465],[0.2402,0.1024,0.0079,0.189,0.0394,0.5,1.0472],[0.3504,0.189,0.0,0.4567,0.0354,0.2008,0.3465],[0.3031,0.1969,0.0,0.4685,0.122,0.5433,0.0866],[0.378,0.1575,0.0,0.5,0.122,0.626,0.3386],[0.2165,0.0748,0.0,0.4331,0.0276,0.0,0.0],[0.2559,0.063,0.0,0.3346,0.0,0.2205,0.0866],[0.4055,0.1102,0.0,0.5197,0.1693,0.1535,0.2677],[0.4134,0.1063,0.0,0.4528,0.0394,0.3819,0.3701],[0.2835,0.1654,0.0,0.5984,0.1732,1.1024,0.2992],[0.252,0.1378,0.0,0.2953,0.0827,0.4606,0.1496],[0.311,0.1299,0.0,0.4291,0.0354,0.4567,0.0709],[0.374,0.1654,0.0,0.2598,0.0,0.2244,0.4409],[0.1535,0.0354,0.0039,0.5079,0.0079,0.6654,0.3543],[0.2402,0.2126,0.0,0.311,0.0197,0.4724,0.2283],[0.4252,0.0787,0.0,0.6024,0.1496,0.5,0.7008],[0.2874,0.1575,0.0,0.378,0.0157,0.6772,0.1969],[0.4134,0.2717,0.0,0.4528,0.0157,0.5551,0.189],[0.1929,0.1693,0.0,0.5709,0.0551,0.5512,0.7087],[0.3425,0.1378,0.0,0.4449,0.0276,0.3661,0.1496],[0.3504,0.1732,0.0039,0.3031,0.1693,0.5984,0.2913],[0.2795,0.1063,0.0,0.3031,0.0866,0.2087,0.1496],[0.1181,0.0354,0.0,0.3661,0.0709,0.5354,0.811],[0.2717,0.2047,0.0,0.4331,0.2323,0.1339,0.3386],[0.2559,0.0748,0.0,0.4921,0.0079,0.3465,0.3622],[0.2874,0.0945,0.0,0.3425,0.1142,0.0315,1.126],[0.1693,0.0984,0.0,0.4646,0.1063,1.2087,1.5906],[0.1417,0.0276,0.0,0.4449,0.0315,0.3189,0.3386],[0.2126,0.0945,0.0,0.4252,0.0709,0.9803,0.1575],[0.2283,0.0669,0.0,0.3937,0.0276,0.8268,0.5512],[0.2283,0.1417,0.0,0.4016,0.0591,0.4803,0.0394],[0.3661,0.2008,0.0039,0.3268,0.0709,0.7913,0.2047],[0.3504,0.122,0.0039,0.437,0.1102,0.1024,0.2913],[0.2913,0.0906,0.0,0.3268,0.0551,0.1693,0.0315],[0.2205,0.0906,0.0039,0.2717,0.2165,0.6772,0.622],[0.1929,0.0866,0.0,0.4055,0.0748,0.4803,0.2756],[0.2795,0.1969,0.0,0.1654,0.0236,0.0,0.2756],[0.3425,0.1614,0.0,0.4606,0.0394,0.3819,0.4252],[0.2559,0.0866,0.0,0.6102,0.1378,0.7165,0.685],[0.3307,0.122,0.0,0.1969,0.0039,0.248,0.4409],[0.189,0.0984,0.0,0.4134,0.1063,0.2244,0.4016],[0.3976,0.1772,0.0,0.3071,0.0315,0.0669,0.2362],[0.248,0.1181,0.0,0.2283,0.1142,0.0276,0.5984],[0.252,0.0866,0.0039,0.3346,0.0079,0.4173,0.0472],[0.3071,0.0512,0.0,0.4724,0.0354,0.3543,0.0866],[0.3346,0.1024,0.0,0.4094,0.0354,0.1496,0.5276]],"alerts":[],"cond":{"asof":"2026-12-28T08:59:00+01:00","s24":3.937007874015748,"stations":[{"n":"Valluga","e":9202.7562,"t":20.12,"w":21.922012000000002,"g":35.119958000000004},{"n":"Galzig","e":6820.86636,"t":24.259999999999998,"w":25.72481,"g":30.646078},{"n":"Warth","e":4849.08152,"t":31.64,"w":2.460634,"g":7.605596}],"facts":[["Lifts open, all of Ski Arlberg","82 of 85"],["Snow condition","New powder"],["Flexen Pass to Zürs","Winter equipment advised"],["Zürs to Lech","Winter equipment advised"],["Lech to Warth (L198)","Closed"],["Weather warnings for Lech","None"]],"depth":[["Snow in the past 24 hours","up to",3.937007874015748],["Snow depth on the mountain","up to",62.99212598425197],["Snow depth in the valley","up to",23.62204724409449]],"av":{"hi":3,"lo":2,"z":6561.68,"until":"2026-12-28T17:00:00+01:00"}}}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+let D=JSON.parse($('snap').textContent),live=false,S={d:0,h:4,u:store('lz-u')||'si',k:'l',e:'all'};
+const HRS=['00:00','03:00','06:00','09:00','12:00','15:00','18:00','21:00'],SKI=[3,4,5];
+const pdt=o=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Vienna',...o});
+const todayPT=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Vienna'}).format(new Date());
+const dn=(s,o)=>{const[y,m,d]=s.split('-');return new Date(y,m-1,d).toLocaleDateString('en-US',o)};
+const si=()=>S.u==='si';
+const T=f=>si()?Math.round((f-32)/1.8)+'°C':Math.round(f)+'°F';
+const W=m=>si()?Math.round(m*1.60934)+' km/h':Math.round(m)+' mph';
+const E=f=>si()?(Math.round(f*.3048/10)*10).toLocaleString()+' m':(Math.round(f/100)*100).toLocaleString()+' ft';
+const L=(x,u=true)=>si()?(x*25.4<9.95?(x*25.4).toFixed(1).replace('.0',''):Math.round(x*25.4))+(u?' mm':''):(x<.005?'0':x<.995?x.toFixed(2):x.toFixed(1))+(u?' in':'');
+const SN=(x,u=true)=>si()?Math.round(x*2.54)+(u?' cm':''):Math.round(x)+(u?' in':'');
+const V=f=>{const m=f/5280;return si()?(f*.3048<1000?Math.round(f*.3048/10)*10+' m':m*1.609>=16?'16+ km':(m*1.609).toFixed(1)+' km'):m<.25?'under ¼ mi':m>=10?'10+ mi':m.toFixed(1)+' mi'};
+const C=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+const chill=(t,v)=>t<=50&&v>3?Math.min(t,35.74+.6215*t-35.75*v**.16+.4275*t*v**.16):t;
+const wet=(f,r)=>{const t=(f-32)/1.8,a=Math.atan;if(r>=99)return f;return Math.min(f,(t*a(.151977*Math.sqrt(r+8.313659))+a(t+r)-a(r-1.676331)+.00391838*r**1.5*a(.023101*r)-4.686035)*1.8+32)};
+const quant=(a,q)=>{a=[...a].sort((x,y)=>x-y);const p=(a.length-1)*q,i=Math.floor(p);return a[i]+(p-i)*((a[i+1]??a[i])-a[i])};
+const mem=()=>S.e==='all'?[...D.gefs,...D.ec]:D[S.e];
+const ratio=d=>D.sr[d];
+const onr=d=>D.on.r[d];
+const at=(k,d,h)=>k==='g'?Math.max(D.g[d*8+h],D.w[d*8+h]):D[k][d*8+h];
+
+const rate=d=>{
+  const mx=k=>Math.max(...SKI.map(h=>at(k,d,h))),rw=mx('rw'),vis=Math.min(...SKI.map(h=>at('vis',d,h))),liq=D.nl[d];
+  const rain=SKI.some(h=>at('p',d,h)>.01&&wet(at('t',d,h),at('rh',d,h))>34),why=[];let maj=0,min=0;
+  if(rw>=40){maj++;why.push(`Ridge wind reaches ${W(rw)}. Expect possible lift holds.`)}
+  else if(rw>=25){min++;why.push(`Ridge wind reaches ${W(rw)}, so upper lifts will feel it.`)}
+  if(vis<1320){maj++;why.push('Near-whiteout or in-cloud visibility for part of the day.')}
+  else if(vis<5280){min++;why.push(`Visibility drops below ${si()?'1.6 km':'a mile'} at times.`)}
+  if(rain){maj++;why.push('Rain is likely in Lech, with snow higher up.')}
+  if(liq>=1.18){maj++;why.push(`Heavy storm in ICON: about ${SN(D.ns[d])} at the top.`)}
+  else if(D.ns[d]>=1.5)why.push(`About ${SN(D.ns[d])} of snow at the top and ${SN(D.nb[d])} in Lech, midnight to midnight.`);
+  const all=[...D.gefs,...D.ec].map(m=>m[d]),hi=quant(all,.9),lo=quant(all,.1);
+  if(liq>hi+.12||liq<lo-.12)why.push(`Low confidence: ICON has ${L(liq)} of liquid, but most of the ensemble has ${L(lo,false)} to ${L(hi)}.`);
+  const lvl=maj>1?2:maj||min>1?1:0;
+  if(!maj&&!min)why.push(`Ridge wind stays under ${W(25)} and visibility is good.`);
+  why.push(`Daytime highs: ${T(Math.max(...SKI.map(h=>at('t',d,h))))} in Lech, ${T(Math.max(...SKI.map(h=>at('tt',d,h))))} at the top.`);
+  return{lvl,why}};
+const NAME=['Good','Mixed','Rough'],MARK=['<circle cx="8" cy="8" r="7" fill="#2f9e63"/>','<rect x="2" y="2" width="12" height="12" fill="#3f8fe0"/>','<path d="M8 0l8 8-8 8-8-8z" fill="#10272e" stroke="#fff"/>'];
+const mark=l=>`<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${MARK[l]}</svg>`;
+
+/* Day strip: calendar-day high and low, liquid with its phase, strongest ski-hours ridge wind */
+const FL='<path d="M0-8V8M-7-4L7 4M-7 4L7-4M-2.5-7L0-4.5 2.5-7M-2.5 7L0 4.5 2.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',DR='<path d="M0-8C3.5-3 5.5 0 5.5 2.8A5.5 5.5 0 0 1-5.5 2.8C-5.5 0-3.5-3 0-8Z" fill="currentColor"/>';
+const PH={snow:`<svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true">${FL}</svg>`,rain:`<svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true">${DR}</svg>`,mix:`<svg width="34" height="20" viewBox="-17 -10 34 20" aria-hidden="true"><g transform="translate(-8 0)">${DR}</g><g transform="translate(8 0)">${FL}</g></svg>`,dry:'<svg width="20" height="20" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M-5 0H5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};
+const arrow=from=>`<svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><path transform="rotate(${from+180})" d="M0 9V-8M-5.5-2.5L0-8.5 5.5-2.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const share=(d,warm)=>{
+  let a=0,b=0,A=0,n=0;                                 // snow share by wet-bulb: all snow at 0.5 C, all rain at 1.5 C
+  for(let j=1;j<9;j++){const i=Math.min(55,d*8+j),k=i-1,tw=(wet((D.t[i]+D.t[k])/2,(D.rh[i]+D.rh[k])/2)-32)/1.8,f=Math.max(0,Math.min(1,1.5-warm-tw));a+=D.p[i]*f;b+=D.p[i];A+=f;n++}
+  return b>.004?a/b:A/n};
+const phase=d=>{if(D.nl[d]<.005)return'dry';const f=share(d,0);return f>.85?'snow':f<.15?'rain':'mix'};
+const SURE=.8,sure=d=>D.nl[d]>=.005&&share(d,1)>=SURE;   // still at least 80% snow if the wet-bulb runs 1 C warmer
+const amt=d=>{const n=D.nb[d];if(phase(d)==='dry')return[0,''];if(sure(d)){const v=SN(n,false);return[v==='0'?'<1':v,si()?'cm':'in']}return[L(D.nl[d],false),(si()?'mm':'in')+(phase(d)==='rain'?' rain':' liq.')]};
+const strip=d=>{
+  const t=D.t.slice(d*8,d*8+8),h=SKI.reduce((m,i)=>at('rw',d,i)>at('rw',d,m)?i:m);
+  return{hi:Math.max(...t),lo:Math.min(...t),ph:phase(d),rw:at('rw',d,h),rd:at('rd',d,h)}};
+const bare=x=>x.replace(/ ?(°[CF]|km\/h|m\/s|mph)$/,'');
+
+const surface=d=>{
+  const n=D.on.n[d]??0,den=100/onr(d),lo=i=>D.t[i],k=d*8;
+  if(n>=3)return den<8?['Fresh, light snow','Low density, so expect easy turns.']:den<=12?['Fresh snow','Average density for new snow.']:['Fresh, heavy snow','High density, so expect harder work and tired legs.'];
+  if(d&&Math.max(lo(k-5),lo(k-4),lo(k-3),lo(k-2))>=33&&Math.min(lo(k-2),lo(k-1),lo(k),lo(k+1),lo(k+2))<=28)return['Firm or icy early','The surface thaws the day before and refreezes overnight.'];
+  if(lo(k+3)>=33)return['Soft, wet snow','Above freezing in Lech by 09:00.'];
+  if(d?D.ns[d-1]>=3||(D.on.n[d]>=1):D.cond?.s24>=3)return['Recent snow, settling','Groomed runs pack out first. Little refreeze risk in the forecast.'];
+  return['Packed snow','No fresh snow or refreeze in the forecast.']};
+const snow=()=>{
+  const d=S.d,n=D.on.n[d],l=D.on.l[d],sf=surface(d);
+  $('sg').innerHTML=[['New snow by 09:00',n<.04?'None':n<.4?'Trace':SN(n),`At ${E(8038)}, falling from 16:00 the day before. In Lech: ${D.on.b[d]<.04?'none':D.on.b[d]<.4?'a trace':SN(D.on.b[d])}.`],['Density',n>=.787&&l>=.02?`${Math.round(100/onr(d))}%`:'Not enough snow',n>=.787&&l>=.02?`Liquid in the new snow: ${L(l)}.`:`Needs at least ${si()?'2 cm':'0.8 in'} overnight.`],['Surface at opening',sf[0],sf[1]]].map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b><p class="dim">${x[2]}</p></div>`).join('')};
+/* Access and safety flags for the chosen day. Cutoffs are starting guesses. Inches and mph. */
+const flags=d=>{
+  const o=[],n=D.on.n[d]??0,day=Math.max(D.ns[d],n),two=D.ns[d]+(d?D.ns[d-1]:D.cond?.s24||0);
+  const nw=Math.max(...[-2,-1,0,1,2,3].map(j=>D.rw[d*8+j]??0));
+  const av=D.cond?.av,sev=av&&av.hi>=4&&Date.now()<+new Date(av.until)&&D.days[d]<=av.until.slice(0,10),road=(D.cond?.facts||[]).find(x=>/Flexen/.test(x[0]))?.[1]||'';
+  if(/closed/i.test(road)&&D.days[d]===todayPT())o.push(['Flexen Pass is closed','The resort road report shows no road access to Zürs and Lech. Check it for the reopening time.']);
+  else if(day>=12||two>=18||sev)o.push([day>=24?'Flexen Pass closure likely':'Flexen Pass may close',(sev&&day<12&&two<18?`Avalanche danger is ${av.hi} of 5.`:day>=12?`About ${SN(day)} of new snow at the top within a day.`:`About ${SN(two)} of new snow at the top over two days.`)+' It is the only winter road to Lech and Zürs, so check the road report and allow spare time.']);
+  if(n>=10||n>=6&&nw>=25)o.push(['Lifts may open late',`${SN(n)} of new snow by 09:00${nw>=25?`, with ridge wind to ${W(nw)} overnight`:''}. Patrol may need time for avalanche control and digging out, mostly on the upper lifts.`]);
+  if(two>=18)o.push(['Deep snow and tree wells',`About ${SN(two)} of new snow over two days. Groomed runs are the safer choice. Off them, stay clear of trees and keep a partner in sight. <a href="https://www.deepsnowsafety.org">Deep snow safety</a>`]);
+  return o};
+const mtnNow=()=>{
+  const c=D.cond||{},age=(Date.now()-new Date(c.asof))/36e5,wh=pdt({weekday:'short',hour:'numeric',minute:'2-digit'}).format(new Date(c.asof||D.pulled));
+  $('mw').textContent=`${age>6?'Out of date: checked':'Checked'} ${wh}.`;
+  $('lw').textContent=`${W(0).slice(2)} (gust)`;
+  $('lt').tBodies[0].innerHTML=(c.stations||[]).map(l=>`<tr><th scope="row">${esc(l.n)}</th><td>${E(l.e)}</td><td>${T(l.t)}</td><td>${bare(W(l.w))} (${bare(W(l.g))})</td></tr>`).join('');
+  const v=c.av,WORD=['','low','moderate','considerable','high','very high'],lk='<a href="https://warnung.vorarlberg.at/vtgdb/dist/index.html#//lwd_lagebericht_en.html">Read the official bulletin</a>';
+  $('av').innerHTML=!v?lk:Date.now()>+new Date(v.until)?`<b>Avalanche danger off piste:</b> the saved bulletin has expired. ${lk}`:`<b>Avalanche danger off piste: ${v.hi} of 5 (${WORD[v.hi]})</b>${v.lo===v.hi?'':` above ${v.z?E(v.z):'the tree line'}, ${v.lo} (${WORD[v.lo]}) below`}. Valid until ${pdt({weekday:'short',hour:'numeric',minute:'2-digit'}).format(new Date(v.until))}, Lech time. It does not rate open, marked runs. ${lk}`;
+  $('fx').innerHTML=[...(c.depth||[]).map(k=>[k[0],k[1]+' '+SN(k[2])]),...(c.facts||[])].map(k=>`<div><dt>${esc(k[0])}</dt><dd>${esc(k[1])}</dd></div>`).join('')};
+const mountain=()=>{
+  const y=f=>262-(f*.3048-1200)/1700*235,fz=at('fz',S.d,S.h),fy=Math.max(14,Math.min(258,y(fz))),b=y(4757),t=y(8038),snow=at('p',S.d,S.h)>.004,cl=at('cc',S.d,S.h);
+  const shape='M0 270V158L26 132L48 146L82 98L104 118L130 74L152 100L176 90L208 58L230 86L250 89L278 68L302 100L328 86L354 122L378 110L400 136V270Z';
+  const back='M0 270V120L40 92L70 112L112 62L160 104L196 72L240 100L300 58L340 96L372 78L400 104V270Z';
+  const dark='M82 98L104 118L112 176L88 270H60L92 160ZM130 74L152 100L158 170L140 270H118L138 150ZM208 58L230 86L240 170L226 270H186L214 150ZM278 68L302 100L306 180L300 270H262L284 150ZM328 86L354 122L362 190L356 270H326L338 160ZM378 110L400 136V270H380L388 180Z';
+  let s=`<defs><clipPath id="m"><path d="${shape}"/></clipPath><clipPath id="up"><rect width="400" height="${fy}"/></clipPath><linearGradient id="sk" x2="0" y2="1"><stop stop-color="${cl>80?'#8f9fae':'#3f86c4'}"/><stop offset="1" stop-color="${cl>80?'#d3d6da':'#cfe4f2'}"/></linearGradient></defs><rect width="400" height="270" fill="url(#sk)"/><path d="${back}" fill="${cl>80?'#b9c2cb':'#a9c6dc'}"/>`;
+  s+=`<path d="${shape}" fill="#5f6f5c"/><g clip-path="url(#m)"><path d="${dark}" fill="#48573f"/><g clip-path="url(#up)"><path d="${shape}" fill="#fff"/><path d="${dark}" fill="#cbd6e2"/></g></g>`;
+  s+=`<path d="M0 270V246C70 236 130 229 190 229C260 229 340 238 400 248V270Z" fill="${fy>b?'#eef2f5':'#7d8c72'}"/>`+[[168,8],[182,10],[205,9],[219,11],[234,8]].map(([x,w])=>`<path d="M${x} 229v-6h${w}v6z" fill="#8a5a3a"/><path d="M${x-2} 224l${w/2+2} -6 ${w/2+2} 6z" fill="#5a2f22"/>`).join('')+'<path d="M196 229v-13h5v13z" fill="#f4ead8"/><path d="M195 217l3.500 -11 3.500 11z" fill="#7d1a30"/>';
+  if(snow){let k=7;for(let i=0;i<60;i++){k=(k*73+41)%997;const x=k%400;k=(k*73+41)%997;s+=`<circle cx="${x}" cy="${k%262}" r="1.7" fill="#fff" stroke="#6f8a93" stroke-width=".4"/>`}}
+  const tag=(x,yy,txt,bg,fg,anchor)=>{const w=txt.length*7+14,x0=anchor==='end'?x-w:x;return`<rect x="${x0}" y="${yy-11}" width="${w}" height="22" rx="4" fill="${bg}"/><text x="${x0+w/2}" y="${yy+5}" text-anchor="middle" fill="${fg}">${txt}</text>`};
+  s+=`<path d="M0 ${fy}H400" stroke="#0b6796" stroke-width="2.5" stroke-dasharray="7 4"/>`;
+  s+=[[t,'Top '+T(at('tt',S.d,S.h))],[b,'Lech '+T(at('t',S.d,S.h))]].map(([yy,x],i)=>`<path d="M80 ${yy}H${i?160:250}" stroke="#2a1218" stroke-width="1.5"/><circle cx="${i?160:250}" cy="${yy}" r="4.5" fill="#2a1218"/>`+tag(6,yy,x,'#2a1218','#fff')).join('');
+  s+=tag(394,Math.max(14,Math.min(256,fy)),'Freezing '+E(fz),'#0b6796','#fff','end');
+  $('mt').innerHTML=s;$('mt').setAttribute('aria-label',`Arlberg ridge above Lech with the freezing level at ${E(fz)}, Lech at ${E(4757)}, top lifts at ${E(8038)}`)};
+
+const qpf=()=>{
+  const M=mem(),n=S.k==='s',f=n?SN:L,tot=M.map(r=>r.reduce((a,x,d)=>a+x*(n?ratio(d):1),0));
+  const R=D.days.map((_,d)=>{const v=M.map(r=>r[d]*(n?ratio(d):1));return[.1,.25,.5,.75,.9].map(q=>quant(v,q)).concat(n?D.ns[d]:D.nl[d])});
+  const max=Math.max(...R.flat())*1.04||1,X=v=>v/max*100;
+  $('qh').textContent=`${n?'Snow at the top':'Liquid'} over 7 days: ${f(quant(tot,.25),false)} to ${f(quant(tot,.75))}`;
+  $('qrows').innerHTML=R.map((r,d)=>`<div class="q${d===S.d?' on':''}"><span>${dn(D.days[d],{weekday:'short'})} ${dn(D.days[d],{day:'numeric'})}</span><div><i class="w" style="left:${X(r[0])}%;width:${X(r[4]-r[0])}%"></i><i class="b" style="left:${X(r[1])}%;width:${X(r[3]-r[1])}%"></i><i class="m" style="left:${X(r[2])}%"></i><i class="n" style="left:${X(r[5])}%"></i></div><span>${f(r[1],false)} to ${f(r[3])}</span></div>`).join('');
+  $('qkey').textContent=`Box and numbers: middle half of ${M.length} ensemble members (25th to 75th percentile). Upright line: median. Thin line: 10th to 90th. Blue diamond: ICON, about ${si()?'2 km':'1 mile'} for two days, ${si()?'7 km':'4 miles'} to day five, then coarser.`};
+
+const uv=()=>{
+  const a=D.uv[S.d],c=D.uvc[S.d],pk=Math.max(...a),cp=Math.max(...c),dose=x=>x.slice(2,9).reduce((p,q)=>p+q,0)*.9;
+  const cat=x=>x<2.5?'low':x<5.5?'moderate':x<7.5?'high':x<10.5?'very high':'extreme',top=Math.max(3,...D.uvc.flat());
+  $('uvh').textContent=`UV peaks at ${pk.toFixed(1)} (${cat(pk)})`+(cp-pk>.5?`, or ${cp.toFixed(1)} if clouds break`:'');
+  $('uvb').innerHTML=a.map((v,i)=>`<div><u><i class="c" style="height:${c[i]/top*100}%"></i><i class="v" style="height:${v/top*100}%"></i></u>${i+8}</div>`).join('');
+  $('uvt').innerHTML=`<p><b>Ski-day dose: ${dose(a).toFixed(1)} SED</b>, up to ${dose(c).toFixed(1)} under clear sky (09:00 to 16:00, flat ground).</p><p>Roughly 2 to 3 SED can redden fair, unprotected skin. Fresh snow reflects up to about 80% of UV, so faces and eyes get more than this. Wear goggles and sunscreen even when the index is low.</p><p class="dim">Solid: forecast with cloud. Dashed: clear sky.</p>`};
+
+const draw=()=>{
+  const{d,h}=S,r=rate(d),long=dn(D.days[d],{weekday:'long'});
+  document.body.dataset.u=S.u;
+  document.querySelectorAll('button[data-u]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===S.u));
+  document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===S.k));
+  document.querySelectorAll('[data-e]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===S.e));
+  $('days').innerHTML=D.days.map((x,i)=>{const l=rate(i).lvl,q=strip(i),m=amt(i);return`<button role="tab" id="d${i}" data-d="${i}" aria-selected="${i===d}" aria-label="${dn(x,{weekday:'long'})} ${dn(x,{day:'numeric'})}: ${NAME[l]}. High ${T(q.hi)}, low ${T(q.lo)}. ${q.ph==='dry'?'Dry':sure(i)?m[0]+' '+m[1]+' snow':L(D.nl[i])+' liquid, '+(q.ph==='mix'?'rain and snow mix':q.ph)}. Ridge wind ${W(q.rw)} from ${C(q.rd)}.">${dn(x,{weekday:'short'})}<span>${dn(x,{day:'numeric'})}</span>${mark(l)}<span>${NAME[l]}</span><span class="x"><b>${bare(T(q.hi))}°</b><span>${bare(T(q.lo))}°</span>${PH[q.ph]}<b>${esc(m[0])}</b><span class="u">${m[1]||'&nbsp;'}</span>${arrow(q.rd)}<b>${bare(W(q.rw))}</b></span></button>`}).join('');
+  $('dk').innerHTML=`High and low in Lech, ${si()?'°C':'°F'}. <span>${PH.snow} snow</span>, <span>${PH.rain} rain</span>, <span>${PH.mix} mix</span> in Lech. Amounts are snowfall where snow is near certain, otherwise liquid (liq.). Strongest ridge wind, 09:00 to 15:00, ${W(0).slice(2)}; arrows point downwind.`;
+  $('times').innerHTML=SKI.map(i=>`<button id="h${i}" data-h="${i}" aria-pressed="${i===h}">${HRS[i]}</button>`).join('');
+  $('verdict').textContent=`${long} looks ${NAME[r.lvl].toLowerCase()}`;
+  $('why').innerHTML=r.why.map(x=>`<li>${x}</li>`).join('');
+  const now=Date.now();
+  $('alerts').innerHTML=D.alerts.filter(a=>+new Date(a.ends)>now).map(a=>`<div><b>${esc(a.event)}</b>, ${pdt({weekday:'short',hour:'numeric'}).format(new Date(a.onset))} to ${pdt({weekday:'short',hour:'numeric'}).format(new Date(a.ends))}. ${esc(a.text)}</div>`).join('');
+  const age=(now-new Date(D.pulled))/36e5,when=pdt({weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(D.pulled));
+  $('status').textContent=age>12?`Out of date: saved forecast from ${when}, Lech time`:`${live?'Updated':'Saved forecast from'} ${when}, Lech time`;
+  if(D.part)$('status').textContent=`Hourly forecast and ratings from ${when}. Ensemble, alerts and conditions updated ${pdt({weekday:'short',hour:'numeric',minute:'2-digit'}).format(new Date(D.part))}, Lech time.`;
+  mountain();
+  $('nowh').textContent=`${long} at ${HRS[h]}`;$('hb').textContent='Lech, '+E(4757);$('ht').textContent='Top, '+E(8038);
+  const g=k=>at(k,d,h);
+  $('bt').tBodies[0].innerHTML=[['Temperature',T(g('t')),T(g('tt'))],['Feels like',T(chill(g('t'),g('w'))),T(chill(g('tt'),g('rw')))],['Humidity',g('rh')+'%',g('th')+'%'],['Wind',W(g('w'))+' '+C(g('wd')),W(g('rw'))+' '+C(g('rd'))]].map(x=>`<tr><th scope="row">${x[0]}</th><td>${x[1]}</td><td>${x[2]}</td></tr>`).join('');
+  $('air').innerHTML=[['Gusts in Lech',W(g('g'))],['Visibility on the mountain',V(g('vis'))],['Cloud cover',g('cc')+'%'],['Freezing level',E(g('fz'))],['Wet-bulb in Lech',T(wet(g('t'),g('rh')))],['Liquid in the past 3 hours',L(g('p'))]].map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('');
+  $('dh').textContent=`${long}, all 24 hours`;
+  document.querySelector('#day thead').innerHTML='<tr><th class="name">Time</th>'+['Lech','Top','RH','Lech wind','Gust','Ridge wind','Liquid, 3 h','Visibility','Freezing'].map(x=>`<th>${x}</th>`).join('')+'</tr>';
+  document.querySelector('#day tbody').innerHTML=HRS.map((n,i)=>{const q=k=>at(k,d,i);return`<tr class="${SKI.includes(i)?'ski':''}"><th class="name" scope="row">${n}</th>`+[T(q('t')),T(q('tt')),q('rh')+'%',W(q('w')),W(q('g')),W(q('rw'))+' '+C(q('rd')),L(q('p')),V(q('vis')),E(q('fz'))].map(x=>`<td>${x}</td>`).join('')+'</tr>'}).join('');
+  $('fl').innerHTML=flags(d).map(x=>`<div><b>${x[0]}</b>${x[1]}</div>`).join('');
+  snow();mtnNow();qpf();uv()};
+
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset,id=b.id;
+  if(a.d)S.d=+a.d;if(a.h)S.h=+a.h;if(a.u){S.u=a.u;store('lz-u',a.u)}if(a.k)S.k=a.k;if(a.e)S.e=a.e;draw();$(id)?.focus({preventScroll:true})});
+$('days').addEventListener('keydown',e=>{const s={ArrowRight:1,ArrowLeft:-1}[e.key];if(!s)return;e.preventDefault();S.d=(S.d+s+7)%7;draw();$('d'+S.d).focus()});
+const pick=()=>{const i=D.days.indexOf(todayPT());S.d=i<0?0:i};
+
+/* The hosted copy reads data/latest.json, rebuilt hourly by GitHub Actions. Without it, the saved forecast above stays. */
+const load=async()=>{
+  try{
+    const r=await fetch('data/latest.json',{cache:'no-store'});if(!r.ok)return;const N=await r.json();
+    if(N.days?.length!==7||N.t?.length!==56||!(new Date(N.pulled)>new Date(D.pulled)))return;
+    const keep=D.days[S.d];D=N;live=true;const i=D.days.indexOf(keep);if(i<0)pick();else S.d=i;draw();
+  }catch{/* keep the forecast already on screen */}};
+pick();draw();load();setInterval(load,9e5);
+}
+</script></body></html>
